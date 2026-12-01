@@ -81,6 +81,9 @@ class AttendanceRecordResource extends JsonResource
                     );
                 }
             ),
+            'applications' => ApplicationResource::collection(
+                $this->whenLoaded('correction_requests')
+            ),
         ];
     }
 }

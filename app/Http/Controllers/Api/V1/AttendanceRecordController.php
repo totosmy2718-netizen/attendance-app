@@ -9,6 +9,10 @@ use App\Models\Attendance;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Carbon;
+use App\Http\Requests\Api\V1\StoreAttendanceRecordRequest;
+use Illuminate\Http\JsonResponse;
+use App\Http\Requests\Api\V1\UpdateAttendanceRecordRequest;
+use Illuminate\Http\Response;
 
 class AttendanceRecordController extends Controller
 {
@@ -59,5 +63,136 @@ class AttendanceRecordController extends Controller
             );
 
         return AttendanceRecordResource::collection($attendances);
+    }
+
+    /**
+     * 指定した勤怠とユーザー・休憩・修正申請を取得する。
+     *
+     * @param Attendance $attendanceRecord 対象の勤怠
+     * @return AttendanceRecordResource 勤怠詳細のレスポンス
+     */
+    public function show(
+        Attendance $attendanceRecord
+    ): AttendanceRecordResource {
+        $attendanceRecord->load([
+            'user',
+            'attendance_breaks',
+            'correction_requests',
+        ]);
+
+        return new AttendanceRecordResource($attendanceRecord);
+    }
+
+    /**
+     * 認証ユーザーの勤怠を登録する。
+     *
+     * @param StoreAttendanceRecordRequest $request 勤怠登録リクエスト
+     * @return JsonResponse 登録した勤怠とHTTPステータス201
+     */
+    public function store(
+        StoreAttendanceRecordRequest $request
+    ): JsonResponse {
+        $validated = $request->validated();
+
+        $workDate = $validated['date'];
+        $clockOut = $validated['clock_out'] ?? null;
+
+        $attendanceRecord = $request->user()->attendances()->create([
+            'work_date' => $workDate,
+            'clock_in_at' => $workDate . ' ' . $validated['clock_in'],
+            'clock_out_at' => $clockOut !== null
+                ? $workDate . ' ' . $clockOut
+                : null,
+            'memo' => $validated['comment'] ?? null,
+        ]);
+
+        $attendanceRecord->load([
+            'user',
+            'attendance_breaks',
+        ]);
+
+        return (new AttendanceRecordResource($attendanceRecord))
+            ->response()
+            ->setStatusCode(201);
+    }
+
+    /**
+     * 指定した勤怠の送信された項目を更新する。
+     *
+     * @param UpdateAttendanceRecordRequest $request 勤怠更新リクエスト
+     * @param Attendance $attendanceRecord 更新対象の勤怠
+     * @return AttendanceRecordResource 更新後の勤怠
+     */
+    public function update(
+        UpdateAttendanceRecordRequest $request,
+        Attendance $attendanceRecord
+    ): AttendanceRecordResource {
+        $this->authorize('update', $attendanceRecord);
+
+        $validated = $request->validated();
+
+        $workDate = $validated['date']
+            ?? $attendanceRecord->work_date->toDateString();
+
+        $updates = [];
+
+        if (array_key_exists('date', $validated)) {
+            $updates['work_date'] = $workDate;
+        }
+
+        // 勤務日または出勤時刻が変更された場合
+        if (
+            array_key_exists('date', $validated)
+            || array_key_exists('clock_in', $validated)
+        ) {
+            $clockIn = $validated['clock_in']
+                ?? $attendanceRecord->clock_in_at?->format('H:i:s');
+
+            $updates['clock_in_at'] = $clockIn !== null
+                ? $workDate . ' ' . $clockIn
+                : null;
+        }
+
+        // 勤務日または退勤時刻が変更された場合
+        if (
+            array_key_exists('date', $validated)
+            || array_key_exists('clock_out', $validated)
+        ) {
+            $clockOut = array_key_exists('clock_out', $validated)
+                ? $validated['clock_out']
+                : $attendanceRecord->clock_out_at?->format('H:i:s');
+
+            $updates['clock_out_at'] = $clockOut !== null
+                ? $workDate . ' ' . $clockOut
+                : null;
+        }
+
+        if (array_key_exists('comment', $validated)) {
+            $updates['memo'] = $validated['comment'];
+        }
+
+        $attendanceRecord->update($updates);
+
+        $attendanceRecord->load([
+            'user',
+            'attendance_breaks',
+        ]);
+
+        return new AttendanceRecordResource($attendanceRecord);
+    }
+
+    /**
+     * 権限を確認し、指定した勤怠を削除する。
+     *
+     * @param Attendance $attendanceRecord 削除対象の勤怠
+     * @return Response 本文のないHTTPステータス204
+     */
+    public function destroy(Attendance $attendanceRecord): Response
+    {
+        $this->authorize('delete', $attendanceRecord);
+
+        $attendanceRecord->delete();
+
+        return response()->noContent();
     }
 }
