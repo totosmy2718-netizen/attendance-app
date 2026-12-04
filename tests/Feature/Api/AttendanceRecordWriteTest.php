@@ -186,4 +186,265 @@ class AttendanceRecordWriteTest extends TestCase
             'error' => '勤怠情報が見つかりませんでした。',
         ]);
     }
+
+    public function test_未認証では勤怠を登録できない(): void
+    {
+        $response = $this->postJson('/api/v1/attendance-records', [
+            'date' => '2026-11-10',
+            'clock_in' => '09:00:00',
+            'clock_out' => '18:00:00',
+            'comment' => '通常勤務',
+        ]);
+
+        $response->assertStatus(401);
+
+        $response->assertExactJson([
+            'message' => 'Unauthenticated.',
+        ]);
+
+        $this->assertDatabaseCount('attendances', 0);
+    }
+
+    public function test_未認証では勤怠を削除できない(): void
+    {
+        $user = User::factory()->create([
+            'admin_status' => false,
+        ]);
+
+        $attendance = Attendance::create([
+            'user_id' => $user->id,
+            'work_date' => '2026-11-10',
+            'clock_in_at' => '2026-11-10 09:00:00',
+            'clock_out_at' => '2026-11-10 18:00:00',
+        ]);
+
+        $response = $this->deleteJson(
+            '/api/v1/attendance-records/' . $attendance->id
+        );
+
+        $response->assertStatus(401);
+
+        $response->assertExactJson([
+            'message' => 'Unauthenticated.',
+        ]);
+
+        $this->assertDatabaseHas('attendances', [
+            'id' => $attendance->id,
+        ]);
+    }
+
+    public function test_未認証では勤怠を更新できない(): void
+    {
+        $user = User::factory()->create([
+            'admin_status' => false,
+        ]);
+
+        $attendance = Attendance::create([
+            'user_id' => $user->id,
+            'work_date' => '2026-11-10',
+            'clock_in_at' => '2026-11-10 09:00:00',
+            'clock_out_at' => '2026-11-10 18:00:00',
+            'memo' => '修正前',
+        ]);
+
+        $response = $this->putJson(
+            '/api/v1/attendance-records/' . $attendance->id,
+            [
+                'comment' => '修正後',
+            ]
+        );
+
+        $response->assertStatus(401);
+
+        $response->assertExactJson([
+            'message' => 'Unauthenticated.',
+        ]);
+
+        $this->assertDatabaseHas('attendances', [
+            'id' => $attendance->id,
+            'memo' => '修正前',
+        ]);
+    }
+
+    public function test_他人の勤怠は更新できない(): void
+    {
+        $user = User::factory()->create([
+            'admin_status' => false,
+        ]);
+
+        $otherUser = User::factory()->create([
+            'admin_status' => false,
+        ]);
+
+        $attendance = Attendance::create([
+            'user_id' => $otherUser->id,
+            'work_date' => '2026-11-10',
+            'clock_in_at' => '2026-11-10 09:00:00',
+            'clock_out_at' => '2026-11-10 18:00:00',
+            'memo' => '修正前',
+        ]);
+
+        Sanctum::actingAs($user, ['*']);
+
+        $response = $this->putJson(
+            '/api/v1/attendance-records/' . $attendance->id,
+            [
+                'comment' => '修正後',
+            ]
+        );
+
+        $response->assertStatus(403);
+
+        $response->assertExactJson([
+            'error' => 'この操作を実行する権限がありません。',
+        ]);
+
+        $this->assertDatabaseHas('attendances', [
+            'id' => $attendance->id,
+            'memo' => '修正前',
+        ]);
+    }
+
+    public function test_他人の勤怠は削除できない(): void
+    {
+        $user = User::factory()->create([
+            'admin_status' => false,
+        ]);
+
+        $otherUser = User::factory()->create([
+            'admin_status' => false,
+        ]);
+
+        $attendance = Attendance::create([
+            'user_id' => $otherUser->id,
+            'work_date' => '2026-11-10',
+            'clock_in_at' => '2026-11-10 09:00:00',
+            'clock_out_at' => '2026-11-10 18:00:00',
+        ]);
+
+        Sanctum::actingAs($user, ['*']);
+
+        $response = $this->deleteJson(
+            '/api/v1/attendance-records/' . $attendance->id
+        );
+
+        $response->assertStatus(403);
+
+        $response->assertExactJson([
+            'error' => 'この操作を実行する権限がありません。',
+        ]);
+
+        $this->assertDatabaseHas('attendances', [
+            'id' => $attendance->id,
+        ]);
+    }
+
+    public function test_PATCHで備考だけ更新できる(): void
+    {
+        $user = User::factory()->create([
+            'admin_status' => false,
+        ]);
+
+        $attendance = Attendance::create([
+            'user_id' => $user->id,
+            'work_date' => '2026-11-10',
+            'clock_in_at' => '2026-11-10 09:00:00',
+            'clock_out_at' => '2026-11-10 18:00:00',
+            'memo' => '修正前',
+        ]);
+
+        Sanctum::actingAs($user, ['*']);
+
+        $response = $this->patchJson(
+            '/api/v1/attendance-records/' . $attendance->id,
+            [
+                'comment' => '備考だけ修正',
+            ]
+        );
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('data.comment', '備考だけ修正');
+
+        $attendance->refresh();
+
+        $this->assertSame(
+            '2026-11-10',
+            $attendance->work_date->toDateString()
+        );
+        $this->assertSame(
+            '2026-11-10 09:00:00',
+            $attendance->clock_in_at->format('Y-m-d H:i:s')
+        );
+        $this->assertSame(
+            '2026-11-10 18:00:00',
+            $attendance->clock_out_at->format('Y-m-d H:i:s')
+        );
+        $this->assertSame('備考だけ修正', $attendance->memo);
+    }
+
+    public function test_管理者は一般ユーザーの勤怠を更新できる(): void
+    {
+        $admin = User::factory()->create([
+            'admin_status' => true,
+        ]);
+
+        $user = User::factory()->create([
+            'admin_status' => false,
+        ]);
+
+        $attendance = Attendance::create([
+            'user_id' => $user->id,
+            'work_date' => '2026-11-10',
+            'clock_in_at' => '2026-11-10 09:00:00',
+            'clock_out_at' => '2026-11-10 18:00:00',
+            'memo' => '修正前',
+        ]);
+
+        Sanctum::actingAs($admin, ['*']);
+
+        $response = $this->putJson(
+            '/api/v1/attendance-records/' . $attendance->id,
+            [
+                'comment' => '管理者が修正',
+            ]
+        );
+
+        $response->assertStatus(200);
+
+        $this->assertDatabaseHas('attendances', [
+            'id' => $attendance->id,
+            'user_id' => $user->id,
+            'memo' => '管理者が修正',
+        ]);
+    }
+
+    public function test_管理者は一般ユーザーの勤怠を削除できる(): void
+    {
+        $admin = User::factory()->create([
+            'admin_status' => true,
+        ]);
+
+        $user = User::factory()->create([
+            'admin_status' => false,
+        ]);
+
+        $attendance = Attendance::create([
+            'user_id' => $user->id,
+            'work_date' => '2026-11-10',
+            'clock_in_at' => '2026-11-10 09:00:00',
+            'clock_out_at' => '2026-11-10 18:00:00',
+        ]);
+
+        Sanctum::actingAs($admin, ['*']);
+
+        $response = $this->deleteJson(
+            '/api/v1/attendance-records/' . $attendance->id
+        );
+
+        $response->assertStatus(204);
+
+        $this->assertDatabaseMissing('attendances', [
+            'id' => $attendance->id,
+        ]);
+    }
 }
