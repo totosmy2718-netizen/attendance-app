@@ -3,6 +3,9 @@
 出勤・退勤・休憩の打刻と、勤怠情報の確認・修正申請を行うWebアプリケーションです。
 一般ユーザーは自分の月次勤怠や修正申請を確認できます。
 管理者は全ユーザーの日次勤怠、スタッフ別の月次勤怠を確認し、勤怠の直接修正や修正申請の承認を行うことができます。
+また、勤怠情報の一覧・詳細取得、登録・更新・削除を行うAPIを提供しています。
+取得APIは認証不要とし、登録・更新・削除APIはLaravel Sanctumによる認証を必要とします。
+更新・削除は、対象勤怠の本人または管理者のみ実行できます。
 
 ## 作成者
 
@@ -10,15 +13,14 @@
 
 ## 使用技術
 
-- PHP 8.5（Laravel Sailの設定）
+- PHP 8.5
 - Laravel 10.50.3
 - Laravel Fortify 1.36.2
-- MySQL 8.4（Dockerイメージの指定）
+- Laravel Sanctum 3.3.3
+- MySQL 8.4
 - Laravel Sail 1.69.0
 - Vite 5.4.21
 - Docker / Docker Compose
-
-Laravel・Fortify・Sail・Viteのバージョンは、リポジトリのロックファイルに基づきます。
 
 ## ER図
 
@@ -76,11 +78,25 @@ erDiagram
         boolean admin_status
     }
 
+    personal_access_tokens {
+        bigint id PK
+        string tokenable_type
+        bigint tokenable_id
+        string name
+        string token UK
+        text abilities
+        timestamp last_used_at
+        timestamp expires_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
 
     attendances ||--o{ attendance_breaks : "has many"
     attendances ||--o{ correction_requests : "has many"
     users ||--o{ attendances : "has many"
     correction_requests ||--o{ correction_request_breaks : "has many"
+    users ||..o{ personal_access_tokens : "has many (morph)"
 ```
 
 ### 設計上の補足
@@ -238,7 +254,6 @@ http://localhost:8080
 ## テスト実行
 
 認証、打刻、勤怠一覧・詳細、修正申請、管理者による勤怠修正・承認などのFeature Testを実装しています。
-テストでは`phpunit.xml`の設定により、SQLiteのインメモリデータベースを使用します。
 
 すべてのテストを実行する場合：
 
@@ -256,6 +271,12 @@ Feature Testのみ実行する場合：
 
 ```bash
 ./vendor/bin/sail artisan test --filter=AttendanceTest
+```
+
+APIのテストのみ実行する場合：
+
+```bash
+./vendor/bin/sail artisan test tests/Feature/Api
 ```
 
 ## 機能一覧
@@ -283,6 +304,19 @@ Feature Testのみ実行する場合：
 - 全一般ユーザーの承認待ち・承認済み申請の一覧表示
 - 修正申請詳細の表示・承認
 - 承認内容の勤怠への反映
+
+### 勤怠API
+
+- 勤怠一覧取得
+- 勤怠詳細取得
+- 検索・ページネーション
+- 勤怠登録
+- 勤怠更新（PUT・PATCHによる部分更新対応）
+- 勤怠削除
+- Laravel Sanctumによる認証
+- Policyによる更新・削除の権限制御
+- 入力値のバリデーション
+- 日本語のエラーメッセージとJSONレスポンス
 
 ## 主なルート一覧
 
@@ -312,3 +346,19 @@ Feature Testのみ実行する場合：
 | GET      | `/stamp_correction_request/list`         | 一般ユーザーは本人の申請、管理者は全一般ユーザーの申請一覧 |
 | GET      | `/stamp_correction_request/approve/{id}` | 申請IDに対応する管理者用申請詳細                           |
 | POST     | `/stamp_correction_request/approve/{id}` | 申請IDに対応する修正申請の承認                             |
+
+## APIルート一覧
+
+勤怠情報をJSON形式で取得・登録・更新・削除するAPIです。
+`{attendanceRecord}`は対象の勤怠IDを表します。
+
+| メソッド    | URL                                             | 内容         | 認証 |
+| ----------- | ----------------------------------------------- | ------------ | ---- |
+| GET         | `/api/v1/attendance-records`                    | 勤怠一覧取得 | 不要 |
+| GET         | `/api/v1/attendance-records/{attendanceRecord}` | 勤怠詳細取得 | 不要 |
+| POST        | `/api/v1/attendance-records`                    | 勤怠登録     | 必須 |
+| PUT / PATCH | `/api/v1/attendance-records/{attendanceRecord}` | 勤怠更新     | 必須 |
+| DELETE      | `/api/v1/attendance-records/{attendanceRecord}` | 勤怠削除     | 必須 |
+
+登録・更新・削除にはLaravel Sanctumによる認証が必要です。
+更新・削除は、対象勤怠の本人または管理者のみ実行できます。
