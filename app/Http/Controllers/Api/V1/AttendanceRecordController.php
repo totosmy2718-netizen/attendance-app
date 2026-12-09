@@ -13,6 +13,7 @@ use App\Http\Requests\Api\V1\StoreAttendanceRecordRequest;
 use Illuminate\Http\JsonResponse;
 use App\Http\Requests\Api\V1\UpdateAttendanceRecordRequest;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 
 class AttendanceRecordController extends Controller
 {
@@ -133,6 +134,7 @@ class AttendanceRecordController extends Controller
 
         $workDate = $validated['date']
             ?? $attendanceRecord->work_date->toDateString();
+        $isWorkDateChanged = $workDate !== $attendanceRecord->work_date->toDateString();
 
         $updates = [];
 
@@ -171,7 +173,22 @@ class AttendanceRecordController extends Controller
             $updates['memo'] = $validated['comment'];
         }
 
-        $attendanceRecord->update($updates);
+        DB::transaction(function () use ($attendanceRecord, $updates, $workDate, $isWorkDateChanged) {
+            $attendanceRecord->update($updates);
+
+            if ($isWorkDateChanged) {
+                foreach ($attendanceRecord->attendance_breaks as $break) {
+                    $break->update([
+                        'break_start_at' => $workDate . ' '
+                            . $break->break_start_at->format('H:i:s'),
+
+                        'break_end_at' => $break->break_end_at !== null
+                            ? $workDate . ' ' . $break->break_end_at->format('H:i:s')
+                            : null,
+                    ]);
+                }
+            }
+        });
 
         $attendanceRecord->load([
             'user',

@@ -447,4 +447,227 @@ class AttendanceRecordWriteTest extends TestCase
             'id' => $attendance->id,
         ]);
     }
+
+    public function test_勤務日を変更すると休憩日時も更新される(): void
+    {
+        $user = User::factory()->create([
+            'admin_status' => false,
+        ]);
+
+        $attendance = Attendance::create([
+            'user_id' => $user->id,
+            'work_date' => '2026-11-10',
+            'clock_in_at' => '2026-11-10 09:00:00',
+            'clock_out_at' => '2026-11-10 18:00:00',
+        ]);
+
+        $firstBreak = $attendance->attendance_breaks()->create([
+            'break_start_at' => '2026-11-10 12:00:00',
+            'break_end_at' => '2026-11-10 13:00:00',
+        ]);
+
+        $secondBreak = $attendance->attendance_breaks()->create([
+            'break_start_at' => '2026-11-10 15:00:00',
+            'break_end_at' => '2026-11-10 15:15:00',
+        ]);
+
+        Sanctum::actingAs($user, ['*']);
+
+        $response = $this->patchJson(
+            '/api/v1/attendance-records/' . $attendance->id,
+            [
+                'date' => '2026-11-11',
+            ]
+        );
+
+        $response->assertStatus(200);
+
+        $attendance->refresh();
+
+        $this->assertSame(
+            '2026-11-11',
+            $attendance->work_date->toDateString()
+        );
+
+        $this->assertDatabaseHas('attendances', [
+            'id' => $attendance->id,
+            'clock_in_at' => '2026-11-11 09:00:00',
+            'clock_out_at' => '2026-11-11 18:00:00',
+        ]);
+
+        $this->assertDatabaseHas('attendance_breaks', [
+            'id' => $firstBreak->id,
+            'attendance_id' => $attendance->id,
+            'break_start_at' => '2026-11-11 12:00:00',
+            'break_end_at' => '2026-11-11 13:00:00',
+        ]);
+
+        $this->assertDatabaseHas('attendance_breaks', [
+            'id' => $secondBreak->id,
+            'attendance_id' => $attendance->id,
+            'break_start_at' => '2026-11-11 15:00:00',
+            'break_end_at' => '2026-11-11 15:15:00',
+        ]);
+
+        $this->assertDatabaseCount('attendance_breaks', 2);
+    }
+
+    public function test_勤務日を変更しても休憩終了日時のnullは維持される(): void
+    {
+        $user = User::factory()->create([
+            'admin_status' => false,
+        ]);
+
+        $attendance = Attendance::create([
+            'user_id' => $user->id,
+            'work_date' => '2026-11-10',
+            'clock_in_at' => '2026-11-10 09:00:00',
+            'clock_out_at' => null,
+        ]);
+
+        $break = $attendance->attendance_breaks()->create([
+            'break_start_at' => '2026-11-10 12:00:00',
+            'break_end_at' => null,
+        ]);
+
+        Sanctum::actingAs($user, ['*']);
+
+        $response = $this->patchJson(
+            '/api/v1/attendance-records/' . $attendance->id,
+            [
+                'date' => '2026-11-11',
+            ]
+        );
+
+        $response->assertStatus(200);
+
+        $this->assertDatabaseHas('attendances', [
+            'id' => $attendance->id,
+            'clock_in_at' => '2026-11-11 09:00:00',
+            'clock_out_at' => null,
+        ]);
+
+        $this->assertDatabaseHas('attendance_breaks', [
+            'id' => $break->id,
+            'attendance_id' => $attendance->id,
+            'break_start_at' => '2026-11-11 12:00:00',
+            'break_end_at' => null,
+        ]);
+    }
+
+    public function test_勤務日を変更しても修正申請履歴は変更されない(): void
+    {
+        $user = User::factory()->create([
+            'admin_status' => false,
+        ]);
+
+        $attendance = Attendance::create([
+            'user_id' => $user->id,
+            'work_date' => '2026-11-10',
+            'clock_in_at' => '2026-11-10 09:00:00',
+            'clock_out_at' => '2026-11-10 18:00:00',
+        ]);
+
+        $correctionRequestId = \Illuminate\Support\Facades\DB::table(
+            'correction_requests'
+        )->insertGetId([
+                    'attendance_id' => $attendance->id,
+                    'requested_clock_in_at' => '2026-11-10 09:00:00',
+                    'requested_clock_out_at' => '2026-11-10 18:00:00',
+                    'memo' => '過去の修正申請',
+                    'status' => 'approved',
+                    'created_at' => '2026-11-10 19:00:00',
+                    'updated_at' => '2026-11-10 20:00:00',
+                ]);
+
+        $correctionBreakId = \Illuminate\Support\Facades\DB::table(
+            'correction_request_breaks'
+        )->insertGetId([
+                    'correction_request_id' => $correctionRequestId,
+                    'requested_break_start_at' => '2026-11-10 12:00:00',
+                    'requested_break_end_at' => '2026-11-10 13:00:00',
+                ]);
+
+        Sanctum::actingAs($user, ['*']);
+
+        $response = $this->patchJson(
+            '/api/v1/attendance-records/' . $attendance->id,
+            [
+                'date' => '2026-11-11',
+            ]
+        );
+
+        $response->assertStatus(200);
+
+        $attendance->refresh();
+
+        $this->assertSame(
+            '2026-11-11',
+            $attendance->work_date->toDateString()
+        );
+
+        $this->assertDatabaseHas('correction_requests', [
+            'id' => $correctionRequestId,
+            'attendance_id' => $attendance->id,
+            'requested_clock_in_at' => '2026-11-10 09:00:00',
+            'requested_clock_out_at' => '2026-11-10 18:00:00',
+            'memo' => '過去の修正申請',
+            'status' => 'approved',
+            'created_at' => '2026-11-10 19:00:00',
+            'updated_at' => '2026-11-10 20:00:00',
+        ]);
+
+        $this->assertDatabaseHas('correction_request_breaks', [
+            'id' => $correctionBreakId,
+            'correction_request_id' => $correctionRequestId,
+            'requested_break_start_at' => '2026-11-10 12:00:00',
+            'requested_break_end_at' => '2026-11-10 13:00:00',
+        ]);
+
+        $this->assertDatabaseCount('correction_requests', 1);
+        $this->assertDatabaseCount('correction_request_breaks', 1);
+    }
+
+    public function test_備考のみ更新した場合は休憩日時が変更されない(): void
+    {
+        $user = User::factory()->create([
+            'admin_status' => false,
+        ]);
+
+        $attendance = Attendance::create([
+            'user_id' => $user->id,
+            'work_date' => '2026-11-10',
+            'clock_in_at' => '2026-11-10 09:00:00',
+            'clock_out_at' => '2026-11-10 18:00:00',
+            'memo' => '修正前',
+        ]);
+
+        $break = $attendance->attendance_breaks()->create([
+            'break_start_at' => '2026-11-10 12:00:00',
+            'break_end_at' => '2026-11-10 13:00:00',
+        ]);
+
+        Sanctum::actingAs($user, ['*']);
+
+        $response = $this->patchJson(
+            '/api/v1/attendance-records/' . $attendance->id,
+            [
+                'comment' => '備考だけ修正',
+            ]
+        );
+
+        $response->assertStatus(200);
+
+        $this->assertDatabaseHas('attendances', [
+            'id' => $attendance->id,
+            'memo' => '備考だけ修正',
+        ]);
+
+        $this->assertDatabaseHas('attendance_breaks', [
+            'id' => $break->id,
+            'attendance_id' => $attendance->id,
+            'break_start_at' => '2026-11-10 12:00:00',
+            'break_end_at' => '2026-11-10 13:00:00',
+        ]);
+    }
 }
