@@ -26,7 +26,7 @@
 
 ```mermaid
 erDiagram
-    attendances {
+    attendance_records {
         bigint id PK
         bigint user_id FK
         date work_date
@@ -37,7 +37,7 @@ erDiagram
         text memo
     }
 
-    attendance_breaks {
+    breaks {
         bigint id PK
         bigint attendance_id FK
         datetime break_start_at
@@ -91,17 +91,16 @@ erDiagram
         timestamp updated_at
     }
 
-
-    attendances ||--o{ attendance_breaks : "has many"
-    attendances ||--o{ correction_requests : "has many"
-    users ||--o{ attendances : "has many"
+    attendance_records ||--o{ breaks : "has many"
+    attendance_records ||--o{ correction_requests : "has many"
+    users ||--o{ attendance_records : "has many"
     correction_requests ||--o{ correction_request_breaks : "has many"
     users ||..o{ personal_access_tokens : "has many (morph)"
 ```
 
 ### 設計上の補足
 
-- `attendances`の`user_id`と`work_date`に複合UNIQUE制約を設定し、同じユーザーの同じ日の勤怠が重複しないようにしています。
+- `attendance_records`の`user_id`と`work_date`に複合UNIQUE制約を設定し、同じユーザーの同じ日の勤怠が重複しないようにしています。
 - 退勤前の`clock_out_at`と、休憩終了前の`break_end_at`はNULLになります。
 - 勤怠と修正申請、通常の休憩と申請された休憩は、それぞれ別のテーブルで管理しています。
 - 修正申請の状態は`pending`（承認待ち）と`approved`（承認済み）で管理しています。

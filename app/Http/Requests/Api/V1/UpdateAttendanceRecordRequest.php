@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Api\V1;
 
-use App\Models\Attendance;
+use App\Models\AttendanceRecord;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -29,7 +29,7 @@ class UpdateAttendanceRecordRequest extends FormRequest
      */
     public function rules(): array
     {
-        /** @var Attendance $attendance */
+        /** @var AttendanceRecord $attendance */
         $attendance = $this->route('attendanceRecord');
 
         return [
@@ -37,7 +37,7 @@ class UpdateAttendanceRecordRequest extends FormRequest
                 'sometimes',
                 'required',
                 'date_format:Y-m-d',
-                Rule::unique('attendances', 'work_date')
+                Rule::unique('attendance_records', 'work_date')
                     ->where('user_id', $attendance->user_id)
                     ->ignore($attendance->id),
             ],
@@ -83,7 +83,7 @@ class UpdateAttendanceRecordRequest extends FormRequest
                 return;
             }
 
-            /** @var Attendance $attendance */
+            /** @var AttendanceRecord $attendance */
             $attendance = $this->route('attendanceRecord');
 
             $clockIn = $this->exists('clock_in')

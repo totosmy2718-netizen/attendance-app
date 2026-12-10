@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class Attendance extends Model
+class AttendanceRecord extends Model
 {
     use HasFactory;
 
@@ -29,9 +29,9 @@ class Attendance extends Model
      *
      * @return HasMany 休憩への1対多のリレーション
      */
-    public function attendance_breaks(): HasMany
+    public function breaks(): HasMany
     {
-        return $this->hasMany(AttendanceBreak::class);
+        return $this->hasMany(AttendanceBreak::class, 'attendance_id');
     }
 
     /**
@@ -39,9 +39,9 @@ class Attendance extends Model
      *
      * @return HasMany 修正申請への1対多のリレーション
      */
-    public function correction_requests(): HasMany
+    public function applications(): HasMany
     {
-        return $this->hasMany(CorrectionRequest::class);
+        return $this->hasMany(CorrectionRequest::class, 'attendance_id');
     }
 
     /**

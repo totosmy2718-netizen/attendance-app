@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Attendance;
+use App\Models\AttendanceRecord;
 use App\Models\AttendanceBreak;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -22,7 +22,7 @@ class AdminAttendanceCsvTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-11-02',
             'clock_in_at' => '2026-11-02 09:00:00',
@@ -66,7 +66,7 @@ class AdminAttendanceCsvTest extends TestCase
         ]);
 
         // 出力対象
-        Attendance::create([
+        AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-11-02',
             'clock_in_at' => '2026-11-02 09:00:00',
@@ -74,7 +74,7 @@ class AdminAttendanceCsvTest extends TestCase
         ]);
 
         // 同じスタッフだが、対象外の月
-        Attendance::create([
+        AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-02',
             'clock_in_at' => '2026-10-02 06:00:00',
@@ -82,7 +82,7 @@ class AdminAttendanceCsvTest extends TestCase
         ]);
 
         // 同じ月だが、別のスタッフ
-        Attendance::create([
+        AttendanceRecord::create([
             'user_id' => $otherUser->id,
             'work_date' => '2026-11-02',
             'clock_in_at' => '2026-11-02 11:00:00',

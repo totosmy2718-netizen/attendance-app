@@ -14,7 +14,7 @@ class User extends Authenticatable implements MustVerifyEmail
     use HasApiTokens, HasFactory, Notifiable;
 
     /**
-     * The attributes that are mass assignable.
+     * 一括代入を許可する属性。
      *
      * @var array<int, string>
      */
@@ -25,7 +25,7 @@ class User extends Authenticatable implements MustVerifyEmail
     ];
 
     /**
-     * The attributes that should be hidden for serialization.
+     * シリアライズ時に非表示にする属性。
      *
      * @var array<int, string>
      */
@@ -35,7 +35,7 @@ class User extends Authenticatable implements MustVerifyEmail
     ];
 
     /**
-     * The attributes that should be cast.
+     * 型変換を行う属性。
      *
      * @var array<string, string>
      */
@@ -50,8 +50,8 @@ class User extends Authenticatable implements MustVerifyEmail
      *
      * @return HasMany 勤怠への1対多のリレーション
      */
-    public function attendances(): HasMany
+    public function attendanceRecords(): HasMany
     {
-        return $this->hasMany(Attendance::class);
+        return $this->hasMany(AttendanceRecord::class);
     }
 }

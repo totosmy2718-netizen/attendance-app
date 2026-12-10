@@ -5,13 +5,14 @@ namespace Tests\Feature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 use App\Models\User;
-use App\Models\Attendance;
+use App\Models\AttendanceRecord;
 use Illuminate\Support\Carbon;
 use App\Models\AttendanceBreak;
 
 class AttendanceDetailTest extends TestCase
 {
     use RefreshDatabase;
+
     public function test_詳細を押すとその日の詳細画面に遷移するか(): void
     {
         $this->travelTo(Carbon::parse('2026-10-22 17:30:00'));
@@ -20,7 +21,7 @@ class AttendanceDetailTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-22',
             'clock_in_at' => '2026-10-22 08:30:00',
@@ -53,7 +54,7 @@ class AttendanceDetailTest extends TestCase
             'name' => '田中太郎',
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-22',
             'clock_in_at' => '2026-10-22 08:30:00',
@@ -75,7 +76,7 @@ class AttendanceDetailTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-22',
             'clock_in_at' => '2026-10-22 08:30:00',
@@ -98,7 +99,7 @@ class AttendanceDetailTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-22',
             'clock_in_at' => '2026-10-22 08:30:00',
@@ -121,7 +122,7 @@ class AttendanceDetailTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-22',
             'clock_in_at' => '2026-10-22 08:30:00',
@@ -150,7 +151,7 @@ class AttendanceDetailTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-22',
             'clock_in_at' => '2026-10-22 09:00:00',
@@ -177,7 +178,7 @@ class AttendanceDetailTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-22',
             'clock_in_at' => '2026-10-22 09:00:00',
@@ -198,7 +199,6 @@ class AttendanceDetailTest extends TestCase
         ]);
     }
 
-
     public function test_休憩終了時刻が退勤時刻より後になっている場合、エラーメッセージが表示されるか(): void
     {
         $this->travelTo(Carbon::parse('2026-10-26 17:30:00'));
@@ -207,7 +207,7 @@ class AttendanceDetailTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-22',
             'clock_in_at' => '2026-10-22 09:00:00',
@@ -223,13 +223,10 @@ class AttendanceDetailTest extends TestCase
                 'comment' => '打刻修正のため',
             ]);
 
-
         $response->assertSessionHasErrors([
             'new_break_out.0' => '休憩時間もしくは退勤時間が不適切な値です',
         ]);
     }
-
-
 
     public function test_備考が未入力の場合エラーメッセージが表示されるか(): void
     {
@@ -239,7 +236,7 @@ class AttendanceDetailTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-22',
             'clock_in_at' => '2026-10-22 09:00:00',

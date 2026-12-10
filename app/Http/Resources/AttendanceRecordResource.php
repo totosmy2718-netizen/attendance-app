@@ -17,7 +17,7 @@ class AttendanceRecordResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $breaks = $this->attendance_breaks;
+        $breaks = $this->breaks;
 
         $hasUnfinishedBreak = $breaks->contains(
             function (AttendanceBreak $break): bool {
@@ -77,12 +77,12 @@ class AttendanceRecordResource extends JsonResource
                 && $request->route('attendanceRecord') !== null,
                 function (): AnonymousResourceCollection {
                     return AttendanceBreakResource::collection(
-                        $this->whenLoaded('attendance_breaks')
+                        $this->whenLoaded('breaks')
                     );
                 }
             ),
             'applications' => ApplicationResource::collection(
-                $this->whenLoaded('correction_requests')
+                $this->whenLoaded('applications')
             ),
         ];
     }

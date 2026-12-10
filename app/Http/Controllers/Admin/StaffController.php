@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Support\Carbon;
-use App\Models\Attendance;
+use App\Models\AttendanceRecord;
 use Illuminate\Contracts\View\View;
 use App\Http\Requests\AttendanceMonthRequest;
 use App\Http\Requests\ExportAttendanceRequest;
@@ -25,7 +25,7 @@ class StaffController extends Controller
         $users = User::where('admin_status', false)
             ->get();
 
-        return view('admin.staff-list', compact('users', ));
+        return view('admin.staff-list', compact('users'));
     }
 
     /**
@@ -65,7 +65,6 @@ class StaffController extends Controller
      * @param ExportAttendanceRequest $request CSV出力リクエスト
      * @return Response CSVのダウンロードレスポンス
      */
-
     public function export(ExportAttendanceRequest $request): Response
     {
         $validated = $request->validated();
@@ -133,8 +132,8 @@ class StaffController extends Controller
      */
     private function buildMonthlyAttendanceRecords(User $user, Carbon $date): array
     {
-        $attendances = $user->attendances()
-            ->with('attendance_breaks')
+        $attendances = $user->attendanceRecords()
+            ->with('breaks')
             ->whereYear('work_date', $date->year)
             ->whereMonth('work_date', $date->month)
             ->orderBy('work_date')->get();
@@ -146,7 +145,7 @@ class StaffController extends Controller
 
         while ($currentDate->lte($endOfMonth)) {
             $attendance = $attendances->first(
-                function (Attendance $record) use ($currentDate): bool {
+                function (AttendanceRecord $record) use ($currentDate): bool {
                     return $record->work_date->toDateString()
                         === $currentDate->toDateString();
                 }
@@ -166,7 +165,7 @@ class StaffController extends Controller
                 $totalBreakSeconds = 0;
                 $hasUnfinishedBreak = false;
 
-                foreach ($attendance->attendance_breaks as $break) {
+                foreach ($attendance->breaks as $break) {
                     if ($break->break_end_at === null) {
                         $hasUnfinishedBreak = true;
                         continue;
@@ -178,7 +177,6 @@ class StaffController extends Controller
 
                 $totalBreakTime = '';
                 $totalTime = '';
-
 
                 if (!$hasUnfinishedBreak) {
                     $breakHours = intdiv($totalBreakSeconds, 3600);
@@ -220,6 +218,4 @@ class StaffController extends Controller
 
         return $formattedAttendanceRecords;
     }
-
-
 }

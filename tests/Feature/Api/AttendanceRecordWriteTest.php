@@ -6,7 +6,8 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
-use App\Models\Attendance;
+use App\Models\AttendanceRecord;
+use Illuminate\Support\Facades\DB;
 
 class AttendanceRecordWriteTest extends TestCase
 {
@@ -30,7 +31,7 @@ class AttendanceRecordWriteTest extends TestCase
 
         $response->assertStatus(201);
 
-        $this->assertDatabaseHas('attendances', [
+        $this->assertDatabaseHas('attendance_records', [
             'id' => $response->json('data.id'),
             'user_id' => $user->id,
             'clock_in_at' => '2026-11-10 09:00:00',
@@ -39,7 +40,7 @@ class AttendanceRecordWriteTest extends TestCase
         ]);
 
         $this->assertTrue(
-            Attendance::where('id', $response->json('data.id'))
+            AttendanceRecord::where('id', $response->json('data.id'))
                 ->whereDate('work_date', '2026-11-10')
                 ->exists()
         );
@@ -72,7 +73,7 @@ class AttendanceRecordWriteTest extends TestCase
             '出勤時刻は必須です。'
         );
 
-        $this->assertDatabaseCount('attendances', 0);
+        $this->assertDatabaseCount('attendance_records', 0);
     }
 
     public function test_本人の勤怠を更新できるか(): void
@@ -81,7 +82,7 @@ class AttendanceRecordWriteTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-11-10',
             'clock_in_at' => '2026-11-10 09:00:00',
@@ -104,7 +105,7 @@ class AttendanceRecordWriteTest extends TestCase
         $response->assertStatus(200);
         $response->assertJsonPath('data.id', $attendance->id);
 
-        $this->assertDatabaseHas('attendances', [
+        $this->assertDatabaseHas('attendance_records', [
             'id' => $attendance->id,
             'user_id' => $user->id,
             'clock_in_at' => '2026-11-10 09:30:00',
@@ -113,7 +114,7 @@ class AttendanceRecordWriteTest extends TestCase
         ]);
 
         $this->assertTrue(
-            Attendance::where('id', $attendance->id)
+            AttendanceRecord::where('id', $attendance->id)
                 ->whereDate('work_date', '2026-11-10')
                 ->exists()
         );
@@ -147,7 +148,7 @@ class AttendanceRecordWriteTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-11-10',
             'clock_in_at' => '2026-11-10 09:00:00',
@@ -163,7 +164,7 @@ class AttendanceRecordWriteTest extends TestCase
         $response->assertStatus(204);
         $this->assertSame('', $response->getContent());
 
-        $this->assertDatabaseMissing('attendances', [
+        $this->assertDatabaseMissing('attendance_records', [
             'id' => $attendance->id,
         ]);
     }
@@ -202,7 +203,7 @@ class AttendanceRecordWriteTest extends TestCase
             'message' => 'Unauthenticated.',
         ]);
 
-        $this->assertDatabaseCount('attendances', 0);
+        $this->assertDatabaseCount('attendance_records', 0);
     }
 
     public function test_未認証では勤怠を削除できない(): void
@@ -211,7 +212,7 @@ class AttendanceRecordWriteTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-11-10',
             'clock_in_at' => '2026-11-10 09:00:00',
@@ -228,7 +229,7 @@ class AttendanceRecordWriteTest extends TestCase
             'message' => 'Unauthenticated.',
         ]);
 
-        $this->assertDatabaseHas('attendances', [
+        $this->assertDatabaseHas('attendance_records', [
             'id' => $attendance->id,
         ]);
     }
@@ -239,7 +240,7 @@ class AttendanceRecordWriteTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-11-10',
             'clock_in_at' => '2026-11-10 09:00:00',
@@ -260,7 +261,7 @@ class AttendanceRecordWriteTest extends TestCase
             'message' => 'Unauthenticated.',
         ]);
 
-        $this->assertDatabaseHas('attendances', [
+        $this->assertDatabaseHas('attendance_records', [
             'id' => $attendance->id,
             'memo' => '修正前',
         ]);
@@ -276,7 +277,7 @@ class AttendanceRecordWriteTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $otherUser->id,
             'work_date' => '2026-11-10',
             'clock_in_at' => '2026-11-10 09:00:00',
@@ -299,7 +300,7 @@ class AttendanceRecordWriteTest extends TestCase
             'error' => 'この操作を実行する権限がありません。',
         ]);
 
-        $this->assertDatabaseHas('attendances', [
+        $this->assertDatabaseHas('attendance_records', [
             'id' => $attendance->id,
             'memo' => '修正前',
         ]);
@@ -315,7 +316,7 @@ class AttendanceRecordWriteTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $otherUser->id,
             'work_date' => '2026-11-10',
             'clock_in_at' => '2026-11-10 09:00:00',
@@ -334,7 +335,7 @@ class AttendanceRecordWriteTest extends TestCase
             'error' => 'この操作を実行する権限がありません。',
         ]);
 
-        $this->assertDatabaseHas('attendances', [
+        $this->assertDatabaseHas('attendance_records', [
             'id' => $attendance->id,
         ]);
     }
@@ -345,7 +346,7 @@ class AttendanceRecordWriteTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-11-10',
             'clock_in_at' => '2026-11-10 09:00:00',
@@ -392,7 +393,7 @@ class AttendanceRecordWriteTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-11-10',
             'clock_in_at' => '2026-11-10 09:00:00',
@@ -411,7 +412,7 @@ class AttendanceRecordWriteTest extends TestCase
 
         $response->assertStatus(200);
 
-        $this->assertDatabaseHas('attendances', [
+        $this->assertDatabaseHas('attendance_records', [
             'id' => $attendance->id,
             'user_id' => $user->id,
             'memo' => '管理者が修正',
@@ -428,7 +429,7 @@ class AttendanceRecordWriteTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-11-10',
             'clock_in_at' => '2026-11-10 09:00:00',
@@ -443,7 +444,7 @@ class AttendanceRecordWriteTest extends TestCase
 
         $response->assertStatus(204);
 
-        $this->assertDatabaseMissing('attendances', [
+        $this->assertDatabaseMissing('attendance_records', [
             'id' => $attendance->id,
         ]);
     }
@@ -454,19 +455,19 @@ class AttendanceRecordWriteTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-11-10',
             'clock_in_at' => '2026-11-10 09:00:00',
             'clock_out_at' => '2026-11-10 18:00:00',
         ]);
 
-        $firstBreak = $attendance->attendance_breaks()->create([
+        $firstBreak = $attendance->breaks()->create([
             'break_start_at' => '2026-11-10 12:00:00',
             'break_end_at' => '2026-11-10 13:00:00',
         ]);
 
-        $secondBreak = $attendance->attendance_breaks()->create([
+        $secondBreak = $attendance->breaks()->create([
             'break_start_at' => '2026-11-10 15:00:00',
             'break_end_at' => '2026-11-10 15:15:00',
         ]);
@@ -489,27 +490,27 @@ class AttendanceRecordWriteTest extends TestCase
             $attendance->work_date->toDateString()
         );
 
-        $this->assertDatabaseHas('attendances', [
+        $this->assertDatabaseHas('attendance_records', [
             'id' => $attendance->id,
             'clock_in_at' => '2026-11-11 09:00:00',
             'clock_out_at' => '2026-11-11 18:00:00',
         ]);
 
-        $this->assertDatabaseHas('attendance_breaks', [
+        $this->assertDatabaseHas('breaks', [
             'id' => $firstBreak->id,
             'attendance_id' => $attendance->id,
             'break_start_at' => '2026-11-11 12:00:00',
             'break_end_at' => '2026-11-11 13:00:00',
         ]);
 
-        $this->assertDatabaseHas('attendance_breaks', [
+        $this->assertDatabaseHas('breaks', [
             'id' => $secondBreak->id,
             'attendance_id' => $attendance->id,
             'break_start_at' => '2026-11-11 15:00:00',
             'break_end_at' => '2026-11-11 15:15:00',
         ]);
 
-        $this->assertDatabaseCount('attendance_breaks', 2);
+        $this->assertDatabaseCount('breaks', 2);
     }
 
     public function test_勤務日を変更しても休憩終了日時のnullは維持される(): void
@@ -518,14 +519,14 @@ class AttendanceRecordWriteTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-11-10',
             'clock_in_at' => '2026-11-10 09:00:00',
             'clock_out_at' => null,
         ]);
 
-        $break = $attendance->attendance_breaks()->create([
+        $break = $attendance->breaks()->create([
             'break_start_at' => '2026-11-10 12:00:00',
             'break_end_at' => null,
         ]);
@@ -541,13 +542,13 @@ class AttendanceRecordWriteTest extends TestCase
 
         $response->assertStatus(200);
 
-        $this->assertDatabaseHas('attendances', [
+        $this->assertDatabaseHas('attendance_records', [
             'id' => $attendance->id,
             'clock_in_at' => '2026-11-11 09:00:00',
             'clock_out_at' => null,
         ]);
 
-        $this->assertDatabaseHas('attendance_breaks', [
+        $this->assertDatabaseHas('breaks', [
             'id' => $break->id,
             'attendance_id' => $attendance->id,
             'break_start_at' => '2026-11-11 12:00:00',
@@ -561,32 +562,29 @@ class AttendanceRecordWriteTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-11-10',
             'clock_in_at' => '2026-11-10 09:00:00',
             'clock_out_at' => '2026-11-10 18:00:00',
         ]);
 
-        $correctionRequestId = \Illuminate\Support\Facades\DB::table(
-            'correction_requests'
-        )->insertGetId([
-                    'attendance_id' => $attendance->id,
-                    'requested_clock_in_at' => '2026-11-10 09:00:00',
-                    'requested_clock_out_at' => '2026-11-10 18:00:00',
-                    'memo' => '過去の修正申請',
-                    'status' => 'approved',
-                    'created_at' => '2026-11-10 19:00:00',
-                    'updated_at' => '2026-11-10 20:00:00',
-                ]);
+        $correctionRequestId = DB::table('correction_requests')->insertGetId([
+            'attendance_id' => $attendance->id,
+            'requested_clock_in_at' => '2026-11-10 09:00:00',
+            'requested_clock_out_at' => '2026-11-10 18:00:00',
+            'memo' => '過去の修正申請',
+            'status' => 'approved',
+            'created_at' => '2026-11-10 19:00:00',
+            'updated_at' => '2026-11-10 20:00:00',
+        ]);
 
-        $correctionBreakId = \Illuminate\Support\Facades\DB::table(
-            'correction_request_breaks'
-        )->insertGetId([
-                    'correction_request_id' => $correctionRequestId,
-                    'requested_break_start_at' => '2026-11-10 12:00:00',
-                    'requested_break_end_at' => '2026-11-10 13:00:00',
-                ]);
+        $correctionBreakId = DB::table('correction_request_breaks')
+            ->insertGetId([
+                'correction_request_id' => $correctionRequestId,
+                'requested_break_start_at' => '2026-11-10 12:00:00',
+                'requested_break_end_at' => '2026-11-10 13:00:00',
+            ]);
 
         Sanctum::actingAs($user, ['*']);
 
@@ -634,7 +632,7 @@ class AttendanceRecordWriteTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-11-10',
             'clock_in_at' => '2026-11-10 09:00:00',
@@ -642,7 +640,7 @@ class AttendanceRecordWriteTest extends TestCase
             'memo' => '修正前',
         ]);
 
-        $break = $attendance->attendance_breaks()->create([
+        $break = $attendance->breaks()->create([
             'break_start_at' => '2026-11-10 12:00:00',
             'break_end_at' => '2026-11-10 13:00:00',
         ]);
@@ -658,12 +656,12 @@ class AttendanceRecordWriteTest extends TestCase
 
         $response->assertStatus(200);
 
-        $this->assertDatabaseHas('attendances', [
+        $this->assertDatabaseHas('attendance_records', [
             'id' => $attendance->id,
             'memo' => '備考だけ修正',
         ]);
 
-        $this->assertDatabaseHas('attendance_breaks', [
+        $this->assertDatabaseHas('breaks', [
             'id' => $break->id,
             'attendance_id' => $attendance->id,
             'break_start_at' => '2026-11-10 12:00:00',
