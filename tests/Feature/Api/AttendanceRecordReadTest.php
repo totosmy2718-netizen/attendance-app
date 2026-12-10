@@ -5,7 +5,7 @@ namespace Tests\Feature\Api;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 use App\Models\User;
-use App\Models\Attendance;
+use App\Models\AttendanceRecord;
 use App\Models\AttendanceBreak;
 use App\Models\CorrectionRequest;
 
@@ -41,7 +41,7 @@ class AttendanceRecordReadTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-11-10',
             'clock_in_at' => '2026-11-10 09:00:00',

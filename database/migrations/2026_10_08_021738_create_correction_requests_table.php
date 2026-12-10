@@ -6,13 +6,13 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
     /**
-     * Run the migrations.
+     * 修正申請テーブルを作成する。
      */
     public function up(): void
     {
         Schema::create('correction_requests', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('attendance_id')->constrained()->onDelete('cascade');
+            $table->foreignId('attendance_id')->constrained('attendance_records')->onDelete('cascade');
             $table->datetime('requested_clock_in_at');
             $table->datetime('requested_clock_out_at');
             $table->string('memo');
@@ -22,7 +22,7 @@ return new class extends Migration {
     }
 
     /**
-     * Reverse the migrations.
+     * 修正申請テーブルを削除する。
      */
     public function down(): void
     {

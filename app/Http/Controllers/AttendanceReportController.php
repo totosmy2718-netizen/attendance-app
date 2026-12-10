@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Attendance;
+use App\Models\AttendanceRecord;
 use App\Models\AttendanceBreak;
 use Illuminate\Contracts\View\View;
 
@@ -20,8 +20,8 @@ class AttendanceReportController extends Controller
         $endMonth = $currentMonth->copy()->endOfMonth();
 
         // 本人の勤怠と休憩をまとめて取得する
-        $attendances = auth()->user()->attendances()
-            ->with('attendance_breaks')
+        $attendances = auth()->user()->attendanceRecords()
+            ->with('breaks')
             ->whereBetween('work_date', [
                 $startMonth->toDateString(),
                 $endMonth->toDateString(),
@@ -30,17 +30,17 @@ class AttendanceReportController extends Controller
 
         // 退勤とすべての休憩が終了している勤怠を集計する
         $dailyRecords = $attendances
-            ->filter(function (Attendance $attendance): bool {
+            ->filter(function (AttendanceRecord $attendance): bool {
                 return $attendance->clock_in_at !== null
                     && $attendance->clock_out_at !== null
-                    && !$attendance->attendance_breaks->contains(
+                    && !$attendance->breaks->contains(
                         function (AttendanceBreak $break): bool {
                             return $break->break_end_at === null;
                         }
                     );
             })
-            ->map(function (Attendance $attendance): array {
-                $breakSeconds = $attendance->attendance_breaks
+            ->map(function (AttendanceRecord $attendance): array {
+                $breakSeconds = $attendance->breaks
                     ->sum(function (AttendanceBreak $break): int {
                         return (int) $break->break_start_at
                             ->diffInSeconds($break->break_end_at);

@@ -6,13 +6,13 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
     /**
-     * Run the migrations.
+     * 休憩テーブルを作成する。
      */
     public function up(): void
     {
-        Schema::create('attendance_breaks', function (Blueprint $table) {
+        Schema::create('breaks', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('attendance_id')->constrained()->onDelete('cascade');
+            $table->foreignId('attendance_id')->constrained('attendance_records')->onDelete('cascade');
             $table->datetime('break_start_at');
             $table->datetime('break_end_at')->nullable();
             $table->timestamps();
@@ -20,10 +20,10 @@ return new class extends Migration {
     }
 
     /**
-     * Reverse the migrations.
+     * 休憩テーブルを削除する。
      */
     public function down(): void
     {
-        Schema::dropIfExists('attendance_breaks');
+        Schema::dropIfExists('breaks');
     }
 };

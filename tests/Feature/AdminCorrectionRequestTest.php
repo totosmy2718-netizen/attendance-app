@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use App\Models\Attendance;
+use App\Models\AttendanceRecord;
 use App\Models\CorrectionRequest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use App\Models\CorrectionRequestBreak;
@@ -13,6 +13,7 @@ use Tests\TestCase;
 class AdminCorrectionRequestTest extends TestCase
 {
     use RefreshDatabase;
+
     public function test_承認待ち申請が全て表示されるか(): void
     {
         $admin = User::factory()->create([
@@ -29,14 +30,14 @@ class AdminCorrectionRequestTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance1 = Attendance::create([
+        $attendance1 = AttendanceRecord::create([
             'user_id' => $user1->id,
             'work_date' => '2026-10-22',
             'clock_in_at' => '2026-10-22 08:30:00',
             'clock_out_at' => '2026-10-22 17:00:00',
         ]);
 
-        $attendance2 = Attendance::create([
+        $attendance2 = AttendanceRecord::create([
             'user_id' => $user2->id,
             'work_date' => '2026-10-21',
             'clock_in_at' => '2026-10-21 09:00:00',
@@ -88,14 +89,14 @@ class AdminCorrectionRequestTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance1 = Attendance::create([
+        $attendance1 = AttendanceRecord::create([
             'user_id' => $user1->id,
             'work_date' => '2026-10-22',
             'clock_in_at' => '2026-10-22 08:30:00',
             'clock_out_at' => '2026-10-22 17:00:00',
         ]);
 
-        $attendance2 = Attendance::create([
+        $attendance2 = AttendanceRecord::create([
             'user_id' => $user2->id,
             'work_date' => '2026-10-21',
             'clock_in_at' => '2026-10-21 09:00:00',
@@ -142,7 +143,7 @@ class AdminCorrectionRequestTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-22',
             'clock_in_at' => '2026-10-22 08:30:00',
@@ -188,7 +189,7 @@ class AdminCorrectionRequestTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-22',
             'clock_in_at' => '2026-10-22 08:30:00',
@@ -214,7 +215,7 @@ class AdminCorrectionRequestTest extends TestCase
         $response->assertSessionHasNoErrors();
         $response->assertRedirect('/attendance/' . $attendance->id);
 
-        $application = $attendance->correction_requests()->firstOrFail();
+        $application = $attendance->applications()->firstOrFail();
 
         $response = $this->actingAs($admin)
             ->get('/stamp_correction_request/list');
@@ -233,20 +234,20 @@ class AdminCorrectionRequestTest extends TestCase
 
         $response->assertRedirect($url);
 
-        $this->assertDatabaseHas('attendances', [
+        $this->assertDatabaseHas('attendance_records', [
             'id' => $attendance->id,
             'clock_in_at' => '2026-10-22 09:00:00',
             'clock_out_at' => '2026-10-22 18:00:00',
             'memo' => '打刻時刻の修正',
         ]);
 
-        $this->assertDatabaseHas('attendance_breaks', [
+        $this->assertDatabaseHas('breaks', [
             'attendance_id' => $attendance->id,
             'break_start_at' => '2026-10-22 12:15:00',
             'break_end_at' => '2026-10-22 13:15:00',
         ]);
 
-        $this->assertSame(1, $attendance->attendance_breaks()->count());
+        $this->assertSame(1, $attendance->breaks()->count());
 
         $this->assertDatabaseHas('correction_requests', [
             'id' => $application->id,

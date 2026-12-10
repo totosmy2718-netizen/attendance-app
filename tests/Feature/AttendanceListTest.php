@@ -6,15 +6,13 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 use App\Models\AttendanceBreak;
 use App\Models\User;
-use App\Models\Attendance;
+use App\Models\AttendanceRecord;
 use Illuminate\Support\Carbon;
 
 class AttendanceListTest extends TestCase
 {
     use RefreshDatabase;
-    /**
-     * A basic feature test example.
-     */
+
     public function test_自分が行った勤怠情報が全て表示されるか(): void
     {
         $this->travelTo(Carbon::parse('2026-10-22 08:30:00'));
@@ -23,14 +21,14 @@ class AttendanceListTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance22 = Attendance::create([
+        $attendance22 = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-22',
             'clock_in_at' => '2026-10-22 08:30:00',
             'clock_out_at' => '2026-10-22 17:00:00',
         ]);
 
-        $attendance21 = Attendance::create([
+        $attendance21 = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-21',
             'clock_in_at' => '2026-10-21 09:00:00',
@@ -88,7 +86,7 @@ class AttendanceListTest extends TestCase
             'admin_status' => false,
         ]);
 
-        Attendance::create([
+        AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-09-22',
             'clock_in_at' => '2026-09-22 08:30:00',
@@ -116,7 +114,7 @@ class AttendanceListTest extends TestCase
             'admin_status' => false,
         ]);
 
-        Attendance::create([
+        AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-11-22',
             'clock_in_at' => '2026-11-22 08:30:00',

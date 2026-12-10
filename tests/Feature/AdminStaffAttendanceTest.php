@@ -5,13 +5,14 @@ namespace Tests\Feature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 use App\Models\User;
-use App\Models\Attendance;
+use App\Models\AttendanceRecord;
 use App\Models\AttendanceBreak;
 use Illuminate\Support\Carbon;
 
 class AdminStaffAttendanceTest extends TestCase
 {
     use RefreshDatabase;
+
     public function test_全一般ユーザーの氏名とメールアドレスが表示されるか(): void
     {
         $admin = User::factory()->create([
@@ -52,7 +53,7 @@ class AdminStaffAttendanceTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-22',
             'clock_in_at' => '2026-10-22 08:30:00',
@@ -90,7 +91,7 @@ class AdminStaffAttendanceTest extends TestCase
             'admin_status' => false,
         ]);
 
-        Attendance::create([
+        AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-09-22',
             'clock_in_at' => '2026-09-22 09:00:00',
@@ -125,7 +126,7 @@ class AdminStaffAttendanceTest extends TestCase
             'admin_status' => false,
         ]);
 
-        Attendance::create([
+        AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-11-22',
             'clock_in_at' => '2026-11-22 09:00:00',
@@ -161,7 +162,7 @@ class AdminStaffAttendanceTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-22',
             'clock_in_at' => '2026-10-22 08:30:00',

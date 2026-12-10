@@ -53,7 +53,6 @@ class CorrectionRequestController extends Controller
         return view('admin.admin-application-list', compact('applications'));
     }
 
-
     /**
      * 指定した修正申請の詳細を表示する。
      *
@@ -127,10 +126,10 @@ class CorrectionRequestController extends Controller
             ]);
 
             // 保存されている休憩を申請された休憩に置き換え
-            $attendance->attendance_breaks()->delete();
+            $attendance->breaks()->delete();
 
             foreach ($application->correction_request_breaks as $break) {
-                $attendance->attendance_breaks()->create([
+                $attendance->breaks()->create([
                     'break_start_at' => $break->requested_break_start_at,
                     'break_end_at' => $break->requested_break_end_at,
                 ]);

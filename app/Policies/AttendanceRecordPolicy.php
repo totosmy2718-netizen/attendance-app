@@ -2,7 +2,7 @@
 
 namespace App\Policies;
 
-use App\Models\Attendance;
+use App\Models\AttendanceRecord;
 use App\Models\User;
 
 class AttendanceRecordPolicy
@@ -23,12 +23,12 @@ class AttendanceRecordPolicy
      * 本人の勤怠更新を許可する。
      *
      * @param User $user 操作するユーザー
-     * @param Attendance $attendanceRecord 対象勤怠
+     * @param AttendanceRecord $attendanceRecord 対象勤怠
      * @return bool 本人の場合はtrue
      */
     public function update(
         User $user,
-        Attendance $attendanceRecord
+        AttendanceRecord $attendanceRecord
     ): bool {
         return $user->id === $attendanceRecord->user_id;
     }
@@ -37,12 +37,12 @@ class AttendanceRecordPolicy
      * 本人の勤怠削除を許可する。
      *
      * @param User $user 操作するユーザー
-     * @param Attendance $attendanceRecord 対象勤怠
+     * @param AttendanceRecord $attendanceRecord 対象勤怠
      * @return bool 本人の場合はtrue
      */
     public function delete(
         User $user,
-        Attendance $attendanceRecord
+        AttendanceRecord $attendanceRecord
     ): bool {
         return $user->id === $attendanceRecord->user_id;
     }

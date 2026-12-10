@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\AttendanceRequest;
 use App\Models\AttendanceBreak;
-use App\Models\Attendance;
+use App\Models\AttendanceRecord;
 use Illuminate\Support\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -24,13 +24,13 @@ class AttendanceController extends Controller
 
         $today = now()->toDateString();
 
-        $attendance = $user->attendances()->whereDate('work_date', $today)->first();
+        $attendance = $user->attendanceRecords()->whereDate('work_date', $today)->first();
 
         if ($attendance === null) {
             $status = '勤務外';
         } elseif ($attendance->clock_out_at !== null) {
             $status = '退勤済';
-        } elseif ($attendance->attendance_breaks()->whereNull('break_end_at')->exists()) {
+        } elseif ($attendance->breaks()->whereNull('break_end_at')->exists()) {
             $status = '休憩中';
         } else {
             $status = '出勤中';
@@ -62,7 +62,7 @@ class AttendanceController extends Controller
         $user = auth()->user();
         $today = now()->toDateString();
 
-        $attendance = $user->attendances()
+        $attendance = $user->attendanceRecords()
             ->whereDate('work_date', $today)
             ->first();
 
@@ -71,7 +71,7 @@ class AttendanceController extends Controller
             if ($attendance !== null) {
                 return redirect('/attendance');
             }
-            $attendance = Attendance::create([
+            $attendance = AttendanceRecord::create([
                 'user_id' => $user->id,
                 'work_date' => $today,
                 'clock_in_at' => now(),
@@ -87,7 +87,7 @@ class AttendanceController extends Controller
             }
 
             if (
-                $attendance->attendance_breaks()
+                $attendance->breaks()
                     ->whereNull('break_end_at')
                     ->exists()
             ) {
@@ -106,10 +106,9 @@ class AttendanceController extends Controller
                 return redirect('/attendance');
             }
 
-            $attendance_break = $attendance->attendance_breaks()
+            $attendance_break = $attendance->breaks()
                 ->whereNull('break_end_at')
                 ->first();
-
 
             if ($attendance_break === null) {
                 return redirect('/attendance');
@@ -129,7 +128,7 @@ class AttendanceController extends Controller
                 return redirect('/attendance');
             }
             if (
-                $attendance->attendance_breaks()
+                $attendance->breaks()
                     ->whereNull('break_end_at')
                     ->exists()
             ) {
@@ -159,8 +158,8 @@ class AttendanceController extends Controller
 
         $user = auth()->user();
 
-        $attendances = $user->attendances()
-            ->with('attendance_breaks')
+        $attendances = $user->attendanceRecords()
+            ->with('breaks')
             ->whereYear('work_date', $date->year)
             ->whereMonth('work_date', $date->month)
             ->orderBy('work_date')->get();
@@ -171,9 +170,8 @@ class AttendanceController extends Controller
         $currentDate = $date->copy();
 
         while ($currentDate->lte($endOfMonth)) {
-
             $attendance = $attendances->first(
-                function (Attendance $record) use ($currentDate): bool {
+                function (AttendanceRecord $record) use ($currentDate): bool {
                     return $record->work_date->toDateString()
                         === $currentDate->toDateString();
                 }
@@ -190,7 +188,7 @@ class AttendanceController extends Controller
                 ];
             } else {
                 // 休憩時間を秒で合計する
-                $breaks = $attendance->attendance_breaks;
+                $breaks = $attendance->breaks;
 
                 // 終了していない休憩があるか確認する
                 $hasUnfinishedBreak = $breaks->contains(
@@ -258,7 +256,6 @@ class AttendanceController extends Controller
         ));
     }
 
-
     /**
      * 本人の勤怠詳細を表示する。
      * 承認待ちの修正申請がある場合は、申請内容を表示する。
@@ -266,27 +263,24 @@ class AttendanceController extends Controller
      * @param int $id 表示対象の勤怠ID
      * @return View 勤怠詳細画面
      */
-
     public function show(int $id): View
     {
         $user = auth()->user();
-        $attendance = $user->attendances()
-            ->with('attendance_breaks')
+        $attendance = $user->attendanceRecords()
+            ->with('breaks')
             ->findOrFail($id);
 
-        $application = $attendance->correction_requests()
+        $application = $application = $attendance->applications()
             ->where('status', 'pending')
             ->first();
 
-
         // 承認待ち申請がない場合の表示
         if ($application === null) {
-
             $clockIn = $attendance->clock_in_at->format('H:i');
             $clockOut = $attendance->clock_out_at?->format('H:i');
             $comment = $attendance->memo ?? '';
 
-            $breaks = $attendance->attendance_breaks
+            $breaks = $attendance->breaks
                 ->map(function (AttendanceBreak $break): array {
                     return [
                         'break_in' => $break->break_start_at->format('H:i'),

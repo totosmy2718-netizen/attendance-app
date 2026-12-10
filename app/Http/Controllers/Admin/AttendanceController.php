@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Attendance;
+use App\Models\AttendanceRecord;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -33,7 +33,7 @@ class AttendanceController extends Controller
         $previousDay = $date->copy()->subDay()->format('Y-m-d');
         $nextDay = $date->copy()->addDay()->format('Y-m-d');
 
-        $attendanceRecords = Attendance::with('attendance_breaks')
+        $attendanceRecords = AttendanceRecord::with('breaks')
             ->whereDate('work_date', $selectedDate)
             ->get();
 
@@ -50,7 +50,7 @@ class AttendanceController extends Controller
             $attendance->total_break_time = '';
             $attendance->total_time = '';
 
-            foreach ($attendance->attendance_breaks as $break) {
+            foreach ($attendance->breaks as $break) {
                 if ($break->break_end_at === null) {
                     $hasUnfinishedBreak = true;
                     continue;
@@ -108,11 +108,11 @@ class AttendanceController extends Controller
     {
         abort_unless(auth()->user()->admin_status, 403);
 
-        $attendance = Attendance::with(['user', 'attendance_breaks'])->findOrFail($id);
+        $attendance = AttendanceRecord::with(['user', 'breaks'])->findOrFail($id);
 
         $user = $attendance->user;
 
-        $breaks = $attendance->attendance_breaks
+        $breaks = $attendance->breaks
             ->map(function (AttendanceBreak $break): array {
                 return [
                     'break_in' => $break->break_start_at->format('H:i'),
@@ -148,7 +148,7 @@ class AttendanceController extends Controller
     {
         $validated = $request->validated();
 
-        $attendance = Attendance::with(['user', 'attendance_breaks'])->findOrFail($id);
+        $attendance = AttendanceRecord::with(['user', 'breaks'])->findOrFail($id);
 
         $workDate = $attendance->work_date->toDateString();
         $newClockIn = $validated['new_clock_in'];
@@ -164,7 +164,7 @@ class AttendanceController extends Controller
                 'memo' => $validated['comment'],
             ]);
 
-            $attendance->attendance_breaks()->delete();
+            $attendance->breaks()->delete();
 
             // 休憩開始があれば取り出して保存
             foreach ($validated['new_break_in'] ?? [] as $index => $breakIn) {
@@ -182,6 +182,5 @@ class AttendanceController extends Controller
             }
         });
         return redirect('/admin/attendance/' . $attendance->id);
-
     }
 }
