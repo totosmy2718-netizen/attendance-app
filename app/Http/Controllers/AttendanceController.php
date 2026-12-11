@@ -118,7 +118,6 @@ class AttendanceController extends Controller
                 'break_end_at' => now(),
             ]);
 
-
             // 退勤打刻
         } elseif ($request->input('action') === 'clock_out') {
             if ($attendance === null) {
@@ -270,7 +269,7 @@ class AttendanceController extends Controller
             ->with('breaks')
             ->findOrFail($id);
 
-        $application = $application = $attendance->applications()
+        $application = $attendance->applications()
             ->where('status', 'pending')
             ->first();
 

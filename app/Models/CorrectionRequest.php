@@ -33,7 +33,6 @@ class CorrectionRequest extends Model
         return $this->belongsTo(AttendanceRecord::class);
     }
 
-
     /**
      * この修正申請に紐づく申請休憩のリレーションを定義する。
      *
