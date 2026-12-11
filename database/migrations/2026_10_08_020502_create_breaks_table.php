@@ -10,7 +10,7 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        Schema::create('breaks', function (Blueprint $table) {
+        Schema::create('breaks', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('attendance_id')->constrained('attendance_records')->onDelete('cascade');
             $table->datetime('break_start_at');

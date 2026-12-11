@@ -11,17 +11,15 @@ use Laravel\Fortify\Contracts\CreatesNewUsers;
 
 class CreateNewUser implements CreatesNewUsers
 {
-
     /**
-     * Validate and create a newly registered user.
+     * 入力値を検証し、新規ユーザーを登録する。
      *
-     * @param  array<string, string>  $input
-     *
-     * @throws ValidationException
+     * @param array<string, string> $input 登録フォームの入力値
+     * @return User 登録されたユーザー
+     * @throws ValidationException バリデーションに失敗した場合
      */
     public function create(array $input): User
     {
-
         $request = new RegisterRequest();
 
         Validator::make(

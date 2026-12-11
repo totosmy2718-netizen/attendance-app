@@ -174,7 +174,7 @@ class AttendanceRecordController extends Controller
             $updates['memo'] = $validated['comment'];
         }
 
-        DB::transaction(function () use ($attendanceRecord, $updates, $workDate, $isWorkDateChanged) {
+        DB::transaction(function () use ($attendanceRecord, $updates, $workDate, $isWorkDateChanged): void {
             $attendanceRecord->update($updates);
 
             if ($isWorkDateChanged) {

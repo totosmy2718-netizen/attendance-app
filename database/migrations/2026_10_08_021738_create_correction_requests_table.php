@@ -10,7 +10,7 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        Schema::create('correction_requests', function (Blueprint $table) {
+        Schema::create('correction_requests', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('attendance_id')->constrained('attendance_records')->onDelete('cascade');
             $table->datetime('requested_clock_in_at');

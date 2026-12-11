@@ -39,26 +39,27 @@ class AttendanceController extends Controller
 
         $users = User::get();
 
-        foreach ($attendanceRecords as $attendance) {
+        $attendanceRecords->each(function (AttendanceRecord $attendance): void {
             // Bladeが読む名前に合わせる
             $attendance->clock_in = $attendance->clock_in_at;
             $attendance->clock_out = $attendance->clock_out_at;
 
-            $totalBreakSeconds = 0;
-            $hasUnfinishedBreak = false;
-
             $attendance->total_break_time = '';
             $attendance->total_time = '';
 
-            foreach ($attendance->breaks as $break) {
-                if ($break->break_end_at === null) {
-                    $hasUnfinishedBreak = true;
-                    continue;
-                }
+            $hasUnfinishedBreak = $attendance->breaks
+                ->contains(function (AttendanceBreak $break): bool {
+                    return $break->break_end_at === null;
+                });
 
-                $totalBreakSeconds += $break->break_start_at
-                    ->diffInSeconds($break->break_end_at);
-            }
+            $totalBreakSeconds = $attendance->breaks
+                ->filter(function (AttendanceBreak $break): bool {
+                    return $break->break_end_at !== null;
+                })
+                ->sum(function (AttendanceBreak $break): int {
+                    return $break->break_start_at
+                        ->diffInSeconds($break->break_end_at);
+                });
 
             // 休憩がすべて終了している場合だけ表示用の時間を作る
             if (!$hasUnfinishedBreak) {
@@ -87,7 +88,7 @@ class AttendanceController extends Controller
                     );
                 }
             }
-        }
+        });
 
         return view('admin.admin-attendance-list', compact(
             'date',

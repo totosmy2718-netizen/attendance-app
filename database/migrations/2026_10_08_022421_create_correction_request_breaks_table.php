@@ -6,11 +6,11 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
     /**
-     * Run the migrations.
+     * 修正申請に紐づく休憩テーブルを作成する。
      */
     public function up(): void
     {
-        Schema::create('correction_request_breaks', function (Blueprint $table) {
+        Schema::create('correction_request_breaks', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('correction_request_id')->constrained()->onDelete('cascade');
             $table->datetime('requested_break_start_at');
@@ -20,7 +20,7 @@ return new class extends Migration {
     }
 
     /**
-     * Reverse the migrations.
+     * 修正申請に紐づく休憩テーブルを削除する。
      */
     public function down(): void
     {

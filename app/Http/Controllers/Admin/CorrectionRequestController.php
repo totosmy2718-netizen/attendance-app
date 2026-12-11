@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
+use App\Models\CorrectionRequestBreak;
 
 class CorrectionRequestController extends Controller
 {
@@ -76,10 +77,11 @@ class CorrectionRequestController extends Controller
         $application->new_clock_out = $application->requested_clock_out_at->format('H:i');
         $application->comment = $application->memo;
 
-        foreach ($application->correction_request_breaks as $break) {
-            $break->break_in = $break->requested_break_start_at;
-            $break->break_out = $break->requested_break_end_at;
-        }
+        $application->correction_request_breaks
+            ->each(function (CorrectionRequestBreak $break): void {
+                $break->break_in = $break->requested_break_start_at;
+                $break->break_out = $break->requested_break_end_at;
+            });
 
         $application->setRelation(
             'proposalBreaks',
