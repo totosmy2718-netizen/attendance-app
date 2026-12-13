@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AttendanceBreak;
 use App\Models\User;
-use App\Models\Attendance;
+use App\Models\AttendanceRecord;
 use Illuminate\Support\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -26,8 +26,6 @@ class AttendanceTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('2026年10月15日(木)');
         $response->assertSee('08:30');
-
-
     }
 
     public function test_勤務外の場合勤務ステータスが正しく表示されるか(): void
@@ -42,7 +40,6 @@ class AttendanceTest extends TestCase
         $response->assertStatus(200);
 
         $response->assertSee('勤務外');
-
     }
 
     public function test_出勤中の場合勤務ステータスが正しく表示されるか(): void
@@ -53,7 +50,7 @@ class AttendanceTest extends TestCase
             'admin_status' => false,
         ]);
 
-        Attendance::create([
+        AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-15',
             'clock_in_at' => '2026-10-15 08:30:00',
@@ -64,7 +61,6 @@ class AttendanceTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('出勤中');
-
     }
 
     public function test_休憩中の場合勤務ステータスが正しく表示されるか(): void
@@ -75,7 +71,7 @@ class AttendanceTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-15',
             'clock_in_at' => '2026-10-15 08:30:00',
@@ -92,7 +88,6 @@ class AttendanceTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('休憩中');
-
     }
 
     public function test_退勤済の場合勤務ステータスが正しく表示されるか(): void
@@ -103,7 +98,7 @@ class AttendanceTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-15',
             'clock_in_at' => '2026-10-15 08:30:00',
@@ -114,7 +109,6 @@ class AttendanceTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('退勤済');
-
     }
 
     public function test_出勤ボタンが正しく機能するか(): void
@@ -136,12 +130,12 @@ class AttendanceTest extends TestCase
 
         $response->assertRedirect('/attendance');
 
-        $this->assertDatabaseHas('attendances', [
+        $this->assertDatabaseHas('attendance_records', [
             'user_id' => $user->id,
             'clock_in_at' => '2026-10-15 08:30:00',
         ]);
 
-        $attendance = $user->attendances()->first();
+        $attendance = $user->attendanceRecords()->first();
 
         $this->assertNotNull($attendance);
         $this->assertSame(
@@ -163,7 +157,7 @@ class AttendanceTest extends TestCase
             'admin_status' => false,
         ]);
 
-        Attendance::create([
+        AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-15',
             'clock_in_at' => '2026-10-15 08:30:00',
@@ -183,7 +177,7 @@ class AttendanceTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-15',
             'clock_in_at' => '2026-10-15 08:30:00',
@@ -201,10 +195,10 @@ class AttendanceTest extends TestCase
 
         $response->assertRedirect('/attendance');
 
-        $this->assertDatabaseHas('attendance_breaks', [
+        $this->assertDatabaseHas('breaks', [
             'attendance_id' => $attendance->id,
             'break_start_at' => '2026-10-15 12:30:00',
-            'break_end_at' => null
+            'break_end_at' => null,
         ]);
 
         $response = $this->get('/attendance');
@@ -221,7 +215,7 @@ class AttendanceTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-15',
             'clock_in_at' => '2026-10-15 08:30:00',
@@ -253,7 +247,7 @@ class AttendanceTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-15',
             'clock_in_at' => '2026-10-15 08:30:00',
@@ -276,7 +270,7 @@ class AttendanceTest extends TestCase
 
         $response = $this->get('/attendance');
 
-        $this->assertDatabaseHas('attendance_breaks', [
+        $this->assertDatabaseHas('breaks', [
             'attendance_id' => $attendance->id,
             'break_start_at' => '2026-10-15 12:00:00',
             'break_end_at' => '2026-10-15 13:00:00',
@@ -293,7 +287,7 @@ class AttendanceTest extends TestCase
             'admin_status' => false,
         ]);
 
-        Attendance::create([
+        AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-15',
             'clock_in_at' => '2026-10-15 08:30:00',
@@ -331,7 +325,7 @@ class AttendanceTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-15',
             'clock_in_at' => '2026-10-15 08:30:00',
@@ -348,7 +342,7 @@ class AttendanceTest extends TestCase
 
         $response->assertRedirect('/attendance');
 
-        $this->assertDatabaseHas('attendances', [
+        $this->assertDatabaseHas('attendance_records', [
             'id' => $attendance->id,
             'clock_out_at' => '2026-10-15 17:00:00',
         ]);
@@ -358,5 +352,4 @@ class AttendanceTest extends TestCase
         $response->assertSee('退勤済');
         $response->assertSee('お疲れ様でした。');
     }
-
 }

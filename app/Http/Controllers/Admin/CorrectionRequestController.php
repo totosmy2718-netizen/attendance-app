@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
+use App\Models\CorrectionRequestBreak;
 
 class CorrectionRequestController extends Controller
 {
@@ -53,7 +54,6 @@ class CorrectionRequestController extends Controller
         return view('admin.admin-application-list', compact('applications'));
     }
 
-
     /**
      * 指定した修正申請の詳細を表示する。
      *
@@ -77,10 +77,11 @@ class CorrectionRequestController extends Controller
         $application->new_clock_out = $application->requested_clock_out_at->format('H:i');
         $application->comment = $application->memo;
 
-        foreach ($application->correction_request_breaks as $break) {
-            $break->break_in = $break->requested_break_start_at;
-            $break->break_out = $break->requested_break_end_at;
-        }
+        $application->correction_request_breaks
+            ->each(function (CorrectionRequestBreak $break): void {
+                $break->break_in = $break->requested_break_start_at;
+                $break->break_out = $break->requested_break_end_at;
+            });
 
         $application->setRelation(
             'proposalBreaks',
@@ -127,10 +128,10 @@ class CorrectionRequestController extends Controller
             ]);
 
             // 保存されている休憩を申請された休憩に置き換え
-            $attendance->attendance_breaks()->delete();
+            $attendance->breaks()->delete();
 
             foreach ($application->correction_request_breaks as $break) {
-                $attendance->attendance_breaks()->create([
+                $attendance->breaks()->create([
                     'break_start_at' => $break->requested_break_start_at,
                     'break_end_at' => $break->requested_break_end_at,
                 ]);

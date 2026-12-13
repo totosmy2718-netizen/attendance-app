@@ -6,23 +6,21 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
     /**
-     * Run the migrations.
+     * ユーザーテーブルに管理者フラグを追加する。
      */
     public function up(): void
     {
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->boolean('is_admin')->default(0);
-
         });
-
     }
 
     /**
-     * Reverse the migrations.
+     * ユーザーテーブルから管理者フラグを削除する。
      */
     public function down(): void
     {
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->dropColumn('is_admin');
         });
     }

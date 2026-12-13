@@ -29,5 +29,4 @@ class CorrectionRequestBreak extends Model
     {
         return $this->belongsTo(CorrectionRequest::class);
     }
-
 }

@@ -22,10 +22,10 @@ class CorrectionRequestController extends Controller
     public function store(CorrectionFormRequest $request, int $id): RedirectResponse
     {
         $user = auth()->user();
-        $attendance = $user->attendances()->findOrFail($id);
+        $attendance = $user->attendanceRecords()->findOrFail($id);
 
         if (
-            $attendance->correction_requests()
+            $attendance->applications()
                 ->where('status', 'pending')->exists()
         ) {
             return redirect('/attendance/' . $attendance->id);
@@ -39,7 +39,6 @@ class CorrectionRequestController extends Controller
         $newClockOut = $request->input('new_clock_out');
         $clockOut = $workDate . ' ' . $newClockOut;
 
-
         // 修正申請と紐づく休憩を全部保存か不備があれば全部取り消す
         DB::transaction(function () use ($attendance, $clockIn, $clockOut, $request, $workDate): void {
 
@@ -51,7 +50,6 @@ class CorrectionRequestController extends Controller
                 'memo' => $request->input('comment'),
                 'status' => 'pending',
             ]);
-
 
             // 修正申請休憩を取得と保存
             foreach ($request->input('new_break_in', []) as $index => $breakIn) {
@@ -106,8 +104,8 @@ class CorrectionRequestController extends Controller
             'user.user-application-list',
             compact('user', 'formattedApplications')
         );
-
     }
+
     /**
      * 本人の申請IDに対応する勤怠詳細画面へ移動する。
      *

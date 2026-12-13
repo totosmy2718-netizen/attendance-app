@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class AttendanceBreak extends Model
 {
     use HasFactory;
+    protected $table = 'breaks';
     protected $fillable = [
         'attendance_id',
         'break_start_at',
@@ -26,6 +27,6 @@ class AttendanceBreak extends Model
      */
     public function attendance(): BelongsTo
     {
-        return $this->belongsTo(Attendance::class);
+        return $this->belongsTo(AttendanceRecord::class);
     }
 }

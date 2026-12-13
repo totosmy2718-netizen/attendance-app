@@ -4,10 +4,11 @@ namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
-use App\Models\Attendance;
+use App\Models\AttendanceRecord;
 use App\Models\AttendanceBreak;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+
 class AdminAttendanceListTest extends TestCase
 {
     use RefreshDatabase;
@@ -30,14 +31,14 @@ class AdminAttendanceListTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance1 = Attendance::create([
+        $attendance1 = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-15',
             'clock_in_at' => '2026-10-15 08:30:00',
             'clock_out_at' => '2026-10-15 17:00:00',
         ]);
 
-        $attendance2 = Attendance::create([
+        $attendance2 = AttendanceRecord::create([
             'user_id' => $secondUser->id,
             'work_date' => '2026-10-15',
             'clock_in_at' => '2026-10-15 08:00:00',
@@ -88,7 +89,6 @@ class AdminAttendanceListTest extends TestCase
         $response->assertSee('2026/10/15');
     }
 
-
     public function test_前日を押すと前日の勤怠情報が表示されるか(): void
     {
         $this->travelTo(Carbon::parse('2026-10-15 17:00:00'));
@@ -102,7 +102,7 @@ class AdminAttendanceListTest extends TestCase
             'admin_status' => false,
         ]);
 
-        Attendance::create([
+        AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-14',
             'clock_in_at' => '2026-10-14 08:30:00',
@@ -126,7 +126,6 @@ class AdminAttendanceListTest extends TestCase
         $response->assertSee('17:00');
     }
 
-
     public function test_翌日を押すと翌日の勤怠情報が表示されるか(): void
     {
         $this->travelTo(Carbon::parse('2026-10-15 17:00:00'));
@@ -140,7 +139,7 @@ class AdminAttendanceListTest extends TestCase
             'admin_status' => false,
         ]);
 
-        Attendance::create([
+        AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-16',
             'clock_in_at' => '2026-10-16 08:30:00',

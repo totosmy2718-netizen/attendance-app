@@ -5,12 +5,13 @@ namespace Tests\Feature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 use App\Models\User;
-use App\Models\Attendance;
+use App\Models\AttendanceRecord;
 use App\Models\AttendanceBreak;
 
 class AdminAttendanceDetailTest extends TestCase
 {
     use RefreshDatabase;
+
     public function test_選択した勤怠の詳細が正しく表示されるか(): void
     {
         $admin = User::factory()->create([
@@ -22,7 +23,7 @@ class AdminAttendanceDetailTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-22',
             'clock_in_at' => '2026-10-22 08:30:00',
@@ -58,7 +59,7 @@ class AdminAttendanceDetailTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-22',
             'clock_in_at' => '2026-10-22 08:30:00',
@@ -87,7 +88,7 @@ class AdminAttendanceDetailTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-22',
             'clock_in_at' => '2026-10-22 08:30:00',
@@ -118,7 +119,7 @@ class AdminAttendanceDetailTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-22',
             'clock_in_at' => '2026-10-22 08:30:00',
@@ -149,7 +150,7 @@ class AdminAttendanceDetailTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-22',
             'clock_in_at' => '2026-10-22 08:30:00',

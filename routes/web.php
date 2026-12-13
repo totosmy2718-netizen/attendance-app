@@ -8,7 +8,6 @@ use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\CorrectionRequestController as AdminCorrectionRequestController;
 use App\Http\Controllers\AttendanceReportController;
 
-
 Route::middleware(['auth', 'verified'])->group(function () {
     // PG03：勤怠登録画面（一般ユーザー）
     Route::get('/attendance', [

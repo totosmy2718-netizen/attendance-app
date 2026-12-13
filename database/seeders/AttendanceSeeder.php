@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Models\Attendance;
+use App\Models\AttendanceRecord;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -85,7 +85,7 @@ class AttendanceSeeder extends Seeder
     ): void {
         $date = $workDate->toDateString();
 
-        $attendance = Attendance::updateOrCreate(
+        $attendance = AttendanceRecord::updateOrCreate(
             [
                 'user_id' => $user->id,
                 'work_date' => $date,
@@ -96,7 +96,7 @@ class AttendanceSeeder extends Seeder
             ]
         );
 
-        $attendance->attendance_breaks()->updateOrCreate(
+        $attendance->breaks()->updateOrCreate(
             [
                 'break_start_at' => $date . ' 12:00:00',
             ],

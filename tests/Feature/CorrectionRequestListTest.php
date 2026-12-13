@@ -5,12 +5,13 @@ namespace Tests\Feature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 use App\Models\User;
-use App\Models\Attendance;
+use App\Models\AttendanceRecord;
 use Illuminate\Support\Carbon;
 
 class CorrectionRequestListTest extends TestCase
 {
     use RefreshDatabase;
+
     public function test_承認待ちにユーザーの申請がすべて表示されるか(): void
     {
         $this->travelTo(Carbon::parse('2026-10-15 17:00:00'));
@@ -19,7 +20,7 @@ class CorrectionRequestListTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-15',
             'clock_in_at' => '2026-10-15 08:30:00',
@@ -36,7 +37,7 @@ class CorrectionRequestListTest extends TestCase
         $response->assertSessionHasNoErrors();
         $response->assertRedirect('/attendance/' . $attendance->id);
 
-        $secondAttendance = Attendance::create([
+        $secondAttendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-14',
             'clock_in_at' => '2026-10-14 08:30:00',
@@ -62,7 +63,6 @@ class CorrectionRequestListTest extends TestCase
         $response->assertSee('退勤時間修正');
     }
 
-
     public function test_各申請の詳細から勤怠詳細画面に遷移するか(): void
     {
         $this->travelTo(Carbon::parse('2026-10-15 17:00:00'));
@@ -71,7 +71,7 @@ class CorrectionRequestListTest extends TestCase
             'admin_status' => false,
         ]);
 
-        $attendance = Attendance::create([
+        $attendance = AttendanceRecord::create([
             'user_id' => $user->id,
             'work_date' => '2026-10-14',
             'clock_in_at' => '2026-10-14 08:30:00',
@@ -88,7 +88,7 @@ class CorrectionRequestListTest extends TestCase
         $response->assertSessionHasNoErrors();
         $response->assertRedirect('/attendance/' . $attendance->id);
 
-        $application = $attendance->correction_requests()->firstOrFail();
+        $application = $attendance->applications()->firstOrFail();
 
         $response = $this->get('/stamp_correction_request/list');
 

@@ -30,9 +30,8 @@ class CorrectionRequest extends Model
      */
     public function attendance(): BelongsTo
     {
-        return $this->belongsTo(Attendance::class);
+        return $this->belongsTo(AttendanceRecord::class);
     }
-
 
     /**
      * この修正申請に紐づく申請休憩のリレーションを定義する。

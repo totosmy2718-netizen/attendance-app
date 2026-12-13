@@ -26,7 +26,7 @@
 
 ```mermaid
 erDiagram
-    attendances {
+    attendance_records {
         bigint id PK
         bigint user_id FK
         date work_date
@@ -37,7 +37,7 @@ erDiagram
         text memo
     }
 
-    attendance_breaks {
+    breaks {
         bigint id PK
         bigint attendance_id FK
         datetime break_start_at
@@ -91,17 +91,16 @@ erDiagram
         timestamp updated_at
     }
 
-
-    attendances ||--o{ attendance_breaks : "has many"
-    attendances ||--o{ correction_requests : "has many"
-    users ||--o{ attendances : "has many"
+    attendance_records ||--o{ breaks : "has many"
+    attendance_records ||--o{ correction_requests : "has many"
+    users ||--o{ attendance_records : "has many"
     correction_requests ||--o{ correction_request_breaks : "has many"
     users ||..o{ personal_access_tokens : "has many (morph)"
 ```
 
 ### 設計上の補足
 
-- `attendances`の`user_id`と`work_date`に複合UNIQUE制約を設定し、同じユーザーの同じ日の勤怠が重複しないようにしています。
+- `attendance_records`の`user_id`と`work_date`に複合UNIQUE制約を設定し、同じユーザーの同じ日の勤怠が重複しないようにしています。
 - 退勤前の`clock_out_at`と、休憩終了前の`break_end_at`はNULLになります。
 - 勤怠と修正申請、通常の休憩と申請された休憩は、それぞれ別のテーブルで管理しています。
 - 修正申請の状態は`pending`（承認待ち）と`approved`（承認済み）で管理しています。
@@ -121,6 +120,8 @@ erDiagram
 | 申請一覧（ログインユーザーの権限で表示を切り替え） | http://localhost/stamp_correction_request/list |
 | phpMyAdmin                                         | http://localhost:8080                          |
 | Mailpit                                            | http://localhost:8025                          |
+| メール認証案内画面                                 | http://localhost/email/verify                  |
+| マイ勤怠レポート                                   | http://localhost/attendance/report             |
 
 ## 動作環境
 
@@ -204,8 +205,8 @@ MySQLの起動が完了してから、次の手順に進んでください。
 ```
 
 Seederにより、一般ユーザー2名・管理者1名と、勤怠・休憩の初期データが登録されます。
-現在の初期勤怠は、2026年10月5日・6日のデータです。
-一覧の表示月・表示日をこの日付に変更すると確認できます。
+初期勤怠データは、実行時の当月を含む直近6か月分が登録されます。
+一般ユーザー1（user1@example.com）の当月データには、残業・遅刻・早退・長時間労働の確認用データも含まれています。
 
 #### 動作確認用アカウント
 
@@ -284,6 +285,7 @@ APIのテストのみ実行する場合：
 ### 一般ユーザー
 
 - 会員登録
+- メール認証・認証メールの再送信
 - ログイン・ログアウト
 - 現在の日時・勤務ステータスの表示
 - 出勤・退勤の打刻
@@ -293,6 +295,7 @@ APIのテストのみ実行する場合：
 - 出退勤時刻・休憩時刻・備考の修正申請
 - 承認待ち・承認済み申請の一覧表示
 - 承認待ちの勤怠の編集制限
+- マイ勤怠レポートの表示（直近6か月分の勤怠集計・月別推移・当月の異常勤怠集計）
 
 ### 管理者
 
@@ -301,6 +304,7 @@ APIのテストのみ実行する場合：
 - 勤怠詳細の表示・直接修正
 - スタッフ一覧の表示
 - スタッフ別の月次勤怠一覧・前月／翌月への切り替え
+- スタッフ別の月次勤怠データのCSV出力
 - 全一般ユーザーの承認待ち・承認済み申請の一覧表示
 - 修正申請詳細の表示・承認
 - 承認内容の勤怠への反映
@@ -324,15 +328,19 @@ APIのテストのみ実行する場合：
 `{id}`は、表に記載した勤怠・スタッフ・申請のIDを表します。
 
 | メソッド | URL                                      | 内容                                                       |
-| -------- | ---------------------------------------- | ---------------------------------------------------------- |
+| -------- | ---------------------------------------- | ---------------------------------------------------------- | --- |
 | GET      | `/register`                              | 会員登録画面                                               |
 | POST     | `/register`                              | 会員登録                                                   |
+| GET      | `/email/verify`                          | メール認証案内画面                                         |
+| GET      | `/email/verify/{id}/{hash}`              | メール認証                                                 |
+| POST     | `/email/verification-notification`       | 認証メールの再送信                                         |     |
 | GET      | `/login`                                 | 一般ユーザーログイン画面                                   |
 | POST     | `/login`                                 | 一般ユーザーログイン                                       |
 | POST     | `/logout`                                | 一般ユーザーログアウト                                     |
 | GET      | `/attendance`                            | 勤怠打刻画面                                               |
 | POST     | `/attendance`                            | 出勤・退勤・休憩の打刻                                     |
 | GET      | `/attendance/list`                       | 本人の月次勤怠一覧                                         |
+| GET      | `/attendance/report`                     | マイ勤怠レポート                                           |     |
 | GET      | `/attendance/{id}`                       | 勤怠詳細。管理者は管理者用詳細へ移動                       |
 | POST     | `/attendance/{id}`                       | 一般ユーザーは修正申請、管理者は勤怠を直接修正             |
 | GET      | `/application/{id}`                      | 本人の申請IDに対応する勤怠詳細へ移動                       |
@@ -343,6 +351,7 @@ APIのテストのみ実行する場合：
 | GET      | `/admin/attendance/{id}`                 | 管理者用勤怠詳細                                           |
 | GET      | `/admin/staff/list`                      | スタッフ一覧                                               |
 | GET      | `/admin/attendance/staff/{id}`           | スタッフIDに対応する月次勤怠一覧                           |
+| POST     | `/export`                                | スタッフ別月次勤怠データのCSV出力                          |     |
 | GET      | `/stamp_correction_request/list`         | 一般ユーザーは本人の申請、管理者は全一般ユーザーの申請一覧 |
 | GET      | `/stamp_correction_request/approve/{id}` | 申請IDに対応する管理者用申請詳細                           |
 | POST     | `/stamp_correction_request/approve/{id}` | 申請IDに対応する修正申請の承認                             |
